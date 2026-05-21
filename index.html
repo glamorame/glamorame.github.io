@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Платформа изучения слов: Игровой режим</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --secondary: #10B981;
+            --accent: #E11D48;
+            --bg: #F3F4F6;
+            --text: #1F2937;
+            --card-bg: #ffffff;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1, h2 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+        
+        /* Табы/Переключатели режимов */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background: #E5E7EB;
+            color: var(--text);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        /* Игровые зоны */
+        .game-section {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
+            margin-bottom: 40px;
+            min-height: 300px;
+        }
+        .game-section.active {
+            display: block;
+        }
+
+        /* Кнопки */
+        button.action-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        button.action-btn:hover { background-color: var(--primary-hover); }
+        
+        /* Видео */
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        .video-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border-top: 4px solid var(--accent);
+        }
+        .video-card iframe { width: 100%; height: 180px; border: none; }
+        .video-info { padding: 15px; font-size: 14px; }
+
+        /* ИГРА 1: КАРТОЧКИ (Anki) */
+        .flashcard-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 220px;
+            margin: 20px 0;
+            cursor: pointer;
+        }
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.5s;
+            transform-style: preserve-3d;
+        }
+        .flashcard.flip { transform: rotateX(180deg); }
+        .front, .back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: var(--primary);
+            color: white;
+            border-radius: 12px;
+            font-size: 26px;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .back { transform: rotateX(180deg); background: #E0E7FF; color: #3730A3; }
+        .controls { display: flex; justify-content: center; gap: 15px; }
+
+        /* ИГРА 2: ВИКТОРИНА */
+        .quiz-question { font-size: 24px; font-weight: bold; text-align: center; margin-bottom: 20px; color: var(--primary); }
+        .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .quiz-opt { background: #F3F4F6; border: 2px solid #E5E7EB; padding: 15px; border-radius: 8px; font-size: 18px; cursor: pointer; transition: 0.2s; font-weight: 500; text-align: center;}
+        .quiz-opt:hover { background: #E5E7EB; }
+        .quiz-opt.correct { background: #D1FAE5; border-color: var(--secondary); color: #065F46; }
+        .quiz-opt.wrong { background: #FEE2E2; border-color: var(--accent); color: #991B1B; }
+
+        /* ИГРА 3: НАЙДИ ПАРУ */
+        .match-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 20px; }
+        .match-item { background: #F3F4F6; border: 2px solid #E5E7EB; padding: 15px 10px; text-align: center; border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: 600; min-height: 60px; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .match-item.selected { background: #E0E7FF; border-color: var(--primary); color: var(--primary); }
+        .match-item.matched { background: #D1FAE5; border-color: var(--secondary); color: #065F46; visibility: hidden; pointer-events: none; }
+
+        /* ИГРА 4: ПРАВОПИСАНИЕ */
+        .type-prompt { font-size: 22px; font-weight: bold; text-align: center; margin-bottom: 15px; }
+        .type-input-container { display: flex; gap: 10px; max-width: 500px; margin: 0 auto 20px auto; }
+        .type-input { flex: 1; padding: 12px; border: 2px solid #D1D5DB; border-radius: 8px; font-size: 18px; }
+        .type-feedback { text-align: center; font-size: 18px; font-weight: bold; margin-bottom: 15px; }
+
+        /* Общая статистика очков */
+        .score-board { text-align: center; font-size: 18px; font-weight: bold; margin-bottom: 15px; color: #4B5563; }
+
+        /* Список словаря */
+        .dictionary { background: white; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); overflow: hidden; }
+        .word-row { display: flex; align-items: center; padding: 12px 20px; border-bottom: 1px solid #E5E7EB; }
+        .word-row:hover { background: #F9FAFB; }
+        .action-btns { display: flex; gap: 8px; margin-right: 15px; }
+        .icon-btn { background: #E0E7FF; color: var(--primary); font-size: 16px; width: 36px; height: 36px; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+        .icon-btn:hover { transform: scale(1.1); }
+        .icon-btn.movie { background: #FFE4E6; color: var(--accent); }
+        .en-word { flex: 1; font-weight: 600; font-size: 17px; }
+        .ru-word { flex: 1; color: #4B5563; }
+
+        @media (max-width: 600px) {
+            .quiz-options { grid-template-columns: 1fr; }
+            .match-grid { grid-template-columns: 1fr 1fr; }
+            .word-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🚀 Интерактивный Центр Лексики</h1>
+
+    <!-- Меню Режимов -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchMode('flashcards')">🎴 Карточки (Anki)</button>
+        <button class="tab-btn" onclick="switchMode('quiz')">🎯 Викторина</button>
+        <button class="tab-btn" onclick="switchMode('match')">🧩 Найди пару</button>
+        <button class="tab-btn" onclick="switchMode('type')">⌨️ Правописание</button>
+    </div>
+
+    <!-- РЕЖИМ 1: КАРТОЧКИ -->
+    <div id="mode-flashcards" class="game-section active">
+        <h2>Карточки интервального повторения</h2>
+        <div class="flashcard-container" onclick="flipCard()">
+            <div class="flashcard" id="flashcard">
+                <div class="front"><div id="card-en">...</div></div>
+                <div class="back">
+                    <div id="card-ru">...</div>
+                    <div id="card-note" style="font-size:14px; margin-top:10px; color:#4F46E5;"></div>
+                </div>
+            </div>
+        </div>
+        <div class="controls">
+            <button class="action-btn" onclick="prevCard()">⬅️</button>
+            <button class="action-btn" onclick="randomCard()">🔀 Микс</button>
+            <button class="action-btn" onclick="nextCard()">➡️</button>
+        </div>
+    </div>
+
+    <!-- РЕЖИМ 2: ВИКТОРИНА -->
+    <div id="mode-quiz" class="game-section">
+        <h2>Выбери правильный перевод</h2>
+        <div class="score-board">Очки: <span id="quiz-score">0</span></div>
+        <div class="quiz-question" id="quiz-question">Question</div>
+        <div class="quiz-options" id="quiz-options"></div>
+        <div style="text-align:center;">
+            <button class="action-btn" onclick="initQuiz()">Дальше ➡️</button>
+        </div>
+    </div>
+
+    <!-- РЕЖИМ 3: НАЙДИ ПАРУ -->
+    <div id="mode-match" class="game-section">
+        <h2>Соедини слово и перевод</h2>
+        <p style="text-align:center;">Выбирай карточку на английском, а затем её перевод на русском.</p>
+        <div class="match-grid" id="match-grid"></div>
+        <div style="text-align:center; margin-top: 25px;">
+            <button class="action-btn" onclick="initMatch()">Перезапустить 🔄</button>
+        </div>
+    </div>
+
+    <!-- РЕЖИМ 4: ПРАВОПИСАНИЕ -->
+    <div id="mode-type" class="game-section">
+        <h2>Введи правильный перевод на английском</h2>
+        <div class="score-board">Очки: <span id="type-score">0</span></div>
+        <div class="type-prompt" id="type-prompt">Русское слово</div>
+        <div class="type-feedback" id="type-feedback"></div>
+        <div class="type-input-container">
+            <input type="text" id="type-input" class="type-input" placeholder="Введите на английском..." autocomplete="off">
+            <button class="action-btn" onclick="checkSpelling()">Проверить</button>
+        </div>
+        <div style="text-align:center;">
+            <button class="action-btn" onclick="initType()" style="background:#6B7280;">Пропустить ➡️</button>
+        </div>
+    </div>
+
+    <!-- СЕКЦИЯ КИНО (ИЗ ПРОШЛОГО ЗАПРОСА) -->
+    <h2>🎬 Примеры контекста в кино</h2>
+    <div class="video-grid">
+        <div class="video-card">
+            <iframe src="https://www.youtube.com/embed/pSO-XkQxebM?start=15"></iframe>
+            <div class="video-info"><strong>point of view:</strong> «What I told you was true, from a certain point of view.» (Star Wars)</div>
+        </div>
+        <div class="video-card">
+            <iframe src="https://www.youtube.com/embed/5yHSMhw1H-M?start=11"></iframe>
+            <div class="video-info"><strong>for good:</strong> «Are you leaving for good?» (The Dark Knight)</div>
+        </div>
+    </div>
+
+    <!-- ПОЛНЫЙ СЛОВАРЬ ВНИЗУ -->
+    <h2>📖 Полный словарик со встроенными инструментами</h2>
+    <p style="text-align: center; font-size:14px; margin-bottom:20px;">🔊 - Слушать произношение | 🎬 - Найти сотни видеоотрывков из фильмов с этой фразой</p>
+    <div class="dictionary" id="dict-container"></div>
+</div>
+
+<script>
+    const vocabulary = [
+        { en: "reject a job offer", ru: "отказаться от предложения о работе" },
+        { en: "do household chores", ru: "делать работу по дому" },
+        { en: "as far as I remember", ru: "насколько я помню" },
+        { en: "to be like", ru: "быть каким (по характеру, свойствам)" },
+        { en: "What's he like?", ru: "Какой он? (по характеру)" },
+        { en: "What is the weather like today?", ru: "Какая сегодня погода?" },
+        { en: "air pollution", ru: "загрязнение воздуха" },
+        { en: "advertisement", ru: "реклама / объявление" },
+        { en: "on board", ru: "на борту" },
+        { en: "carry-on bag / hand luggage / cabin baggage", ru: "ручная кладь" },
+        { en: "backpack", ru: "рюкзак" },
+        { en: "pet carrier", ru: "переноска для животных" },
+        { en: "to carry heavy luggage", ru: "нести тяжелый багаж" },
+        { en: "hold it", ru: "подержать это / терпеть" },
+        { en: "wait for my turn", ru: "ждать своей очереди" },
+        { en: "I should've taken less stuff", ru: "Мне следовало взять меньше вещей" },
+        { en: "trolley", ru: "тележка" },
+        { en: "wrinkled clothes", ru: "мятая одежда" },
+        { en: "iron the clothes", ru: "гладить одежду" },
+        { en: "to sweat", ru: "потеть" },
+        { en: "to come in handy", ru: "пригодиться" },
+        { en: "get rid of", ru: "избавиться от" },
+        { en: "declutter", ru: "расхламлять / наводить порядок" },
+        { en: "it takes less space", ru: "это занимает меньше места" },
+        { en: "point of view", ru: "точка зрения" },
+        { en: "assemble (the furniture)", ru: "собирать (мебель)" },
+        { en: "memorize", ru: "запоминать" },
+        { en: "social media", ru: "социальные сети" },
+        { en: "do the investigation / to investigate", ru: "проводить расследование" },
+        { en: "Jeopardy", ru: "Своя игра (викторина)" },
+        { en: "cartoons", ru: "мультфильмы" },
+        { en: "to boast", ru: "хвастаться", note: "В отличие от proud of (гордиться), boast выражает бахвальство." },
+        { en: "Black Hole", ru: "Черная дыра" },
+        { en: "3Dimension (3D)", ru: "трехмерный" },
+        { en: "option", ru: "вариант / опция" },
+        { en: "score", ru: "счет / балл" },
+        { en: "Probability theory", ru: "Теория вероятностей" },
+        { en: "definition", ru: "определение" },
+        { en: "pay attention to", ru: "обращать внимание на" },
+        { en: "beforehand / in advance", ru: "заранее / заблаговременно" },
+        { en: "to be curious about", ru: "интересоваться чем-либо" },
+        { en: "virtuoso", ru: "виртуоз" },
+        { en: "piano virtuoso", ru: "пианист-виртуоз" },
+        { en: "It was worth it", ru: "Это того стоило" },
+        { en: "shade", ru: "тень / оттенок" },
+        { en: "tiny", ru: "крошечный" },
+        { en: "precious", ru: "драгоценный" },
+        { en: "stick to the rules / schedule", ru: "придерживаться правил / расписания" },
+        { en: "complain", ru: "жаловаться" },
+        { en: "consider a job offer", ru: "рассматривать предложение о работе" },
+        { en: "completely", ru: "полностью / совершенно" },
+        { en: "moving on to the next one", ru: "переходим к следующему" },
+        { en: "This is completely off-topic, but..", ru: "Это совершенно не по теме, но.." },
+        { en: "nothing springs to my mind", ru: "ничего не приходит на ум" },
+        { en: "run errands", ru: "бегать по делам / выполнять поручения" },
+        { en: "sew down / sew on", ru: "пришивать" },
+        { en: "sewing machine", ru: "швейная машина" },
+        { en: "take in", ru: "ушивать (одежду)" },
+        { en: "come undone", ru: "развязаться / разойтись по шву" },
+        { en: "stitch", ru: "стежок / шить" },
+        { en: "sew - sewed - sewn", ru: "шить (формы глагола)" },
+        { en: "mend clothes", ru: "чинить / штопать одежду" },
+        { en: "I'm not tall enough", ru: "Я недостаточно высок(а)" },
+        { en: "length", ru: "длина" },
+        { en: "they are too long", ru: "они слишком длинные" },
+        { en: "shorten", ru: "укорачивать" },
+        { en: "pillowcases", ru: "наволочки" },
+        { en: "it often happens when", ru: "это часто случается, когда" },
+        { en: "my mind went blank", ru: "у меня вылетело из головы (ступор)" },
+        { en: "brain fog", ru: "затуманенность сознания" },
+        { en: "I'm 160 cm tall", ru: "Мой рост 160 см" },
+        { en: "to reload the page", ru: "перезагрузить страницу" },
+        { en: "What have you been doing? / What have you been up to?", ru: "Чем ты занимался? / Что нового?" },
+        { en: "country house", ru: "загородный дом / дача" },
+        { en: "flight attendant", ru: "бортпроводник / стюардесса" },
+        { en: "to hope for the best", ru: "надеяться на лучшее" },
+        { en: "it takes one hour by car", ru: "это занимает один час на машине" },
+        { en: "ask for", ru: "просить (о чем-либо)" },
+        { en: "to quit = resign", ru: "уволиться = уйти в отставку" },
+        { en: "kidneys", ru: "почки (орган)" },
+        { en: "breed", ru: "порода / разводить" },
+        { en: "towel", ru: "полотенце" },
+        { en: "statement", ru: "заявление / утверждение" },
+        { en: "what do you think of..", ru: "что ты думаешь о.." },
+        { en: "fabric", ru: "ткань" },
+        { en: "to learn", ru: "учить / узнавать" },
+        { en: "confirm", ru: "подтверждать" },
+        { en: "get the approval", ru: "получить одобрение" },
+        { en: "air traffic control", ru: "управление воздушным движением" },
+        { en: "it turned out fine", ru: "всё обошлось" },
+        { en: "to mention", ru: "упоминать" },
+        { en: "internship", ru: "стажировка" },
+        { en: "et cetera", ru: "и так далее" },
+        { en: "narrow / wide", ru: "узкий / широкий" },
+        { en: "accommodation", ru: "жилье / размещение" },
+        { en: "approve of", ru: "одобрять (что-либо)" },
+        { en: "wait in a queue / line", ru: "ждать в очереди" },
+        { en: "I don't have enough time", ru: "У меня недостаточно времени" },
+        { en: "re-install", ru: "переустановить" },
+        { en: "humid = wet air", ru: "влажный воздух" },
+        { en: "feature", ru: "особенность / функция" },
+        { en: "gloomy weather", ru: "мрачная / пасмурная погода" },
+        { en: "consider", ru: "рассматривать / учитывать" },
+        { en: "citizenship", ru: "гражданство" },
+        { en: "apply for a visa / job", ru: "подать заявку на визу / работу" },
+        { en: "application", ru: "заявление / приложение" },
+        { en: "hire", ru: "нанимать" },
+        { en: "fuel", ru: "топливо" },
+        { en: "profitable", ru: "прибыльный" },
+        { en: "subsidiary", ru: "дочерняя компания / филиал" },
+        { en: "to bribe / a bribe", ru: "давать взятку / взятка" },
+        { en: "as it turned out", ru: "как оказалось" },
+        { en: "the remains", ru: "остатки / останки" },
+        { en: "rise / go up", ru: "подниматься / расти" },
+        { en: "set / go down", ru: "садиться (о солнце) / снижаться" },
+        { en: "treadmill", ru: "беговая дорожка" },
+        { en: "consequence", ru: "последствие" },
+        { en: "reach", ru: "достигать" },
+        { en: "require", ru: "требовать" },
+        { en: "job requirements", ru: "требования к работе" },
+        { en: "via Zoom", ru: "по Zoom" },
+        { en: "on average", ru: "в среднем" },
+        { en: "distracted", ru: "отвлеченный / рассеянный" },
+        { en: "furcoat", ru: "шуба" },
+        { en: "ponytail", ru: "хвост (прическа)" },
+        { en: "catch up", ru: "наверстать упущенное" },
+        { en: "it slipped my mind", ru: "это вылетело у меня из головы" },
+        { en: "get back on track", ru: "вернуться в русло" },
+        { en: "assemble / reassemble the furniture", ru: "собрать / пересобрать мебель" },
+        { en: "TV stand", ru: "тумба под телевизор" },
+        { en: "I have a habit of Ving", ru: "У меня есть привычка (делать что-то)" },
+        { en: "I tend to", ru: "Я склонен / У меня есть тенденция" },
+        { en: "tolerable = I can put up with it", ru: "терпимо" },
+        { en: "get confused", ru: "путаться" },
+        { en: "breadwinner", ru: "кормилец семьи" },
+        { en: "act up", ru: "барахлить / капризничать" },
+        { en: "useless", ru: "бесполезный" },
+        { en: "permanent", ru: "постоянный" },
+        { en: "diamond", ru: "бриллиант" }
+    ];
+
+    let currentIndex = 0;
+    let quizScore = 0;
+    let typeScore = 0;
+    let currentQuizWord = null;
+    let currentTypeWord = null;
+    const synth = window.speechSynthesis;
+
+    function init() {
+        renderDictionary();
+        updateFlashcard();
+        initQuiz();
+        initMatch();
+        initType();
+    }
+
+    function switchMode(mode) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.game-section').forEach(s => s.classList.remove('active'));
+        
+        event.target.classList.add('active');
+        document.getElementById(`mode-${mode}`).classList.add('active');
+    }
+
+    // Воспроизведение аудио и YouGlish-видео
+    function playAudio(t) {
+        synth.cancel();
+        const clean = t.replace(/=|\/|\(.*\)/g, '').split(' = ')[0].trim();
+        const u = new SpeechSynthesisUtterance(clean);
+        u.lang = 'en-US'; u.rate = 0.85; synth.speak(u);
+    }
+    function searchInMovies(t) {
+        let clean = t.replace(/=.*|\/.*|\(.*\)/g, '').trim();
+        if(clean.startsWith("to ")) clean = clean.substring(3);
+        window.open(`https://youglish.com/pronounce/${encodeURIComponent(clean)}/english?`, '_blank');
+    }
+
+    // ИГРА 1: КАРТОЧКИ
+    function flipCard() { document.getElementById('flashcard').classList.toggle('flip'); }
+    function updateFlashcard() {
+        document.getElementById('flashcard').classList.remove('flip');
+        setTimeout(() => {
+            document.getElementById('card-en').textContent = vocabulary[currentIndex].en;
+            document.getElementById('card-ru').textContent = vocabulary[currentIndex].ru;
+            document.getElementById('card-note').textContent = vocabulary[currentIndex].note ? `(${vocabulary[currentIndex].note})` : '';
+        }, 150);
+    }
+    function nextCard() { currentIndex = (currentIndex + 1) % vocabulary.length; updateFlashcard(); }
+    function prevCard() { currentIndex = (currentIndex - 1 + vocabulary.length) % vocabulary.length; updateFlashcard(); }
+    function randomCard() { currentIndex = Math.floor(Math.random() * vocabulary.length); updateFlashcard(); }
+
+    // ИГРА 2: ВИКТОРИНА
+    function initQuiz() {
+        const optionsContainer = document.getElementById('quiz-options');
+        optionsContainer.innerHTML = '';
+        currentQuizWord = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+        document.getElementById('quiz-question').textContent = currentQuizWord.en;
+
+        let options = [currentQuizWord.ru];
+        while(options.length < 4) {
+            let randWord = vocabulary[Math.floor(Math.random() * vocabulary.length)].ru;
+            if(!options.includes(randWord)) options.push(randWord);
+        }
+        options.sort(() => Math.random() - 0.5);
+
+        options.forEach(opt => {
+            const btn = document.createElement('div');
+            btn.className = 'quiz-opt';
+            btn.textContent = opt;
+            btn.onclick = () => checkQuizAnswer(btn, opt);
+            optionsContainer.appendChild(btn);
+        });
+    }
+    function checkQuizAnswer(element, selectedOpt) {
+        if (element.parentElement.classList.contains('answered')) return;
+        element.parentElement.classList.add('answered');
+
+        if(selectedOpt === currentQuizWord.ru) {
+            element.classList.add('correct');
+            quizScore += 10;
+        } else {
+            element.classList.add('wrong');
+            // Подсветить правильный
+            Array.from(element.parentElement.children).forEach(child => {
+                if(child.textContent === currentQuizWord.ru) child.classList.add('correct');
+            });
+            quizScore = Math.max(0, quizScore - 5);
+        }
+        document.getElementById('quiz-score').textContent = quizScore;
+    }
+
+    // ИГРА 3: НАЙДИ ПАРУ
+    let selectedMatchItem = null;
+    function initMatch() {
+        const grid = document.getElementById('match-grid');
+        grid.innerHTML = '';
+        
+        // Берем 4 случайных слова
+        let subset = [];
+        while(subset.length < 4) {
+            let w = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+            if(!subset.includes(w)) subset.push(w);
+        }
+
+        let items = [];
+        subset.forEach(w => {
+            items.push({ text: w.en, type: 'en', id: w.en });
+            items.push({ text: w.ru, type: 'ru', id: w.en });
+        });
+        items.sort(() => Math.random() - 0.5);
+
+        items.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'match-item';
+            div.textContent = item.text;
+            div.dataset.id = item.id;
+            div.dataset.type = item.type;
+            div.onclick = () => handleMatchClick(div);
+            grid.appendChild(div);
+        });
+    }
+    function handleMatchClick(el) {
+        if(el.classList.contains('matched')) return;
+        
+        if(!selectedMatchItem) {
+            selectedMatchItem = el;
+            el.classList.add('selected');
+        } else if(selectedMatchItem === el) {
+            el.classList.remove('selected');
+            selectedMatchItem = null;
+        } else {
+            if(selectedMatchItem.dataset.id === el.dataset.id && selectedMatchItem.dataset.type !== el.dataset.type) {
+                el.classList.add('matched');
+                selectedMatchItem.classList.add('matched');
+                selectedMatchItem = null;
+            } else {
+                selectedMatchItem.classList.remove('selected');
+                selectedMatchItem = el;
+                el.classList.add('selected');
+            }
+        }
+    }
+
+    // ИГРА 4: ПРАВОПИСАНИЕ
+    function initType() {
+        currentTypeWord = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+        document.getElementById('type-prompt').textContent = currentTypeWord.ru;
+        document.getElementById('type-input').value = '';
+        document.getElementById('type-feedback').textContent = '';
+    }
+    function checkSpelling() {
+        const input = document.getElementById('type-input').value.trim().toLowerCase();
+        // Разбиваем оригинальное значение по слешам для поддержки альтернативных вариантов
+        const answers = currentTypeWord.en.toLowerCase().split('/').map(a => a.trim().replace('to ', ''));
+        const cleanInput = input.replace('to ', '');
+
+        const isCorrect = answers.some(ans => ans === cleanInput || ans.includes(cleanInput) && cleanInput.length > 3);
+
+        if(isCorrect && cleanInput !== "") {
+            document.getElementById('type-feedback').innerHTML = "<span style='color:var(--secondary);'>🎉 Идеально!</span>";
+            typeScore += 15;
+            setTimeout(initType, 1200);
+        } else {
+            document.getElementById('type-feedback').innerHTML = `<span style='color:var(--accent);'>❌ Верно: ${currentTypeWord.en}</span>`;
+            typeScore = Math.max(0, typeScore - 5);
+        }
+        document.getElementById('type-score').textContent = typeScore;
+    }
+
+    // СЛОВАРЬ ВНИЗУ ПОЛЬЗОВАТЕЛЯ
+    function renderDictionary() {
+        const container = document.getElementById('dict-container');
+        vocabulary.forEach(item => {
+            const row = document.createElement('div');
+            row.className = 'word-row';
+            
+            const ab = document.createElement('div');
+            ab.className = 'action-btns';
+            
+            const bAud = document.createElement('button'); bAud.className = 'icon-btn'; bAud.textContent = '🔊'; bAud.onclick = () => playAudio(item.en);
+            const bMov = document.createElement('button'); bMov.className = 'icon-btn movie'; bMov.textContent = '🎬'; bMov.onclick = () => searchInMovies(item.en);
+            
+            ab.appendChild(bAud); ab.appendChild(bMov);
+            
+            const enS = document.createElement('span'); enS.className = 'en-word'; enS.textContent = item.en;
+            const ruS = document.createElement('span'); ruS.className = 'ru-word'; ruS.innerHTML = item.ru + (item.note ? `<br><small style="color: gray;">${item.note}</small>` : '');
+            
+            row.appendChild(ab); row.appendChild(enS); row.appendChild(ruS);
+            container.appendChild(row);
+        });
+    }
+
+    // Слушатель клавиши Enter в режиме правописания
+    document.getElementById('type-input')?.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') checkSpelling();
+    });
+
+    window.onload = init;
+</script>
+
+</body>
+</html>
